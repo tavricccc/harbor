@@ -2,6 +2,14 @@
 
 [繁體中文](CHANGELOG.zh-TW.md)
 
+## 0.15.0 — 2026-12-07
+
+- The download list shows when each download completed. Today's downloads show the time, older ones the date as well; hover for the full date. Sort by Recently completed, and find the time in Details. Downloads finished before this version show when they last changed state.
+- The list remembers its sort order.
+- A checked link stops prefetching as soon as the download starts, is queued, or the window closes, instead of ten minutes later.
+- The core runs as one process instead of starting a second copy of itself.
+- Update Gopeed to main `19f8e73`, including its filename and rename fixes. Harbor carries one temporary fix on top: a torrent with only some files selected no longer fails at the end on Windows when the engine removes the unselected files.
+
 ## 0.14.0 — 2026-11-16
 
 - Fix Stop seeding failing with "source or record not found" on a finished torrent. Stop seeding now removes the task from the list and keeps the downloaded files.
