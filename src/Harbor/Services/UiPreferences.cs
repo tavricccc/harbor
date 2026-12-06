@@ -14,6 +14,7 @@ public sealed class UiPreferences
     public List<string> RecentLinks { get; set; } = [];
     public string PendingUpdateTaskId { get; set; } = "";
     public bool KeepFilesOnRemove { get; set; } = true;
+    public string DownloadSort { get; set; } = "newest";
     public bool BrowserSetupHintDismissed
     {
         get; set;

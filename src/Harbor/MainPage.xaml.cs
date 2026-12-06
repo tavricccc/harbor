@@ -24,6 +24,7 @@ public sealed partial class MainPage : Page
         NativeInfoBars.CollapseWhenClosed(ErrorBar);
         InitializeBrowserSetupHint();
         InitializeFilter();
+        InitializeSort();
         Unloaded += (_, _) => { polling = false; timer.Stop(); searchTimer.Stop(); settingsWindow?.Close(); ViewModel.Dispose(); };
         ViewModel.VisibleItems.CollectionChanged += (_, _) => EmptyState.Visibility = ViewModel.VisibleItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ViewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ViewModel.Error) && ViewModel.Error.Length > 0) { ErrorBar.Message = ViewModel.Error; ErrorBar.IsOpen = true; } };
@@ -89,6 +90,14 @@ public sealed partial class MainPage : Page
             ViewModel.Filter = Filters[FilterSegment.SelectedIndex];
             ViewModel.ApplyFilter();
         };
+    }
+    private void InitializeSort()
+    {
+        var saved = UiPreferences.Load().DownloadSort;
+        var options = SortMenu.Items.OfType<RadioMenuFlyoutItem>().ToList();
+        var choice = options.FirstOrDefault(item => (string)item.Tag == saved) ?? options[0];
+        choice.IsChecked = true;
+        ViewModel.Sort = (string)choice.Tag;
     }
     private void SearchChanged(object s, TextChangedEventArgs e)
     {

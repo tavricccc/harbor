@@ -16,6 +16,9 @@ public sealed partial class MainPage
     {
         ViewModel.Sort = ((FrameworkElement)sender).Tag.ToString()!;
         ViewModel.ApplyFilter();
+        var prefs = UiPreferences.Load();
+        prefs.DownloadSort = ViewModel.Sort;
+        prefs.Save();
     }
     private bool ListHasFocus()
     {

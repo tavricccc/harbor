@@ -134,7 +134,7 @@
                     <controls:Icon Glyph="sort" Width="14" Height="14" Foreground="{ThemeResource UiText2Brush}"/>
                     <Button.Flyout>
                         <MenuFlyout x:Name="SortMenu" Placement="BottomEdgeAlignedRight">
-                            <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Newest}" Tag="newest" GroupName="Sort" IsChecked="True" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Newest}" Tag="newest" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Oldest}" Tag="oldest" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.RecentlyCompleted}" Tag="completed" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.NameSort}" Tag="name" GroupName="Sort" Click="SortClicked"/>
