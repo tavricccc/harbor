@@ -253,17 +253,6 @@ internal sealed class GlassSurface : IDisposable
         ShowWindow(window, 0);
     }
 
-    /// <summary>Shows the glass at full size immediately, where nothing may animate.</summary>
-    internal void ShowNow()
-    {
-        shown = true;
-        root.StopAnimation("Scale");
-        root.StopAnimation("Opacity");
-        root.Scale = Vector3.One;
-        root.Opacity = 1;
-        ShowWindow(window, 4);
-    }
-
     /// <summary>Hides the glass from the screen while it keeps composing, used while the content draws its first frame.</summary>
     internal void Cloak(bool on) { int v = on ? 1 : 0; DwmSetWindowAttribute(window, 13, ref v, 4); }
 

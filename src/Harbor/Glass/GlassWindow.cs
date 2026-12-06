@@ -58,7 +58,6 @@ internal sealed partial class GlassWindow : IDisposable
     internal event EventHandler? VisibilityChanged;
     /// <summary>Asked before a user close (title bar button, Alt+F4, taskbar); returning false keeps the window open.</summary>
     internal Func<bool> CanClose { get; set; } = () => true;
-    internal bool IsMinimized => IsIconic(Handle);
     /// <summary>On screen: shown and not minimized.</summary>
     internal bool IsVisible => !disposed && IsWindowVisible(Handle) && !IsIconic(Handle);
     internal bool IsMinimizable { get; set; } = true;

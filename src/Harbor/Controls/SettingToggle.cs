@@ -26,8 +26,6 @@ public sealed partial class SettingToggle : SettingRow
         IsEnabledChanged += (_, _) => toggle.IsEnabled = IsEnabled;
     }
 
-    internal void SetToggleForVerification(bool value) => toggle.IsOn = value;
-
     void Sync()
     {
         toggle.IsOn = IsOn;
