@@ -13,9 +13,10 @@
 | `core/` | 核心程序管理、系統匣、瀏覽器轉交與待下載佇列 |
 | `localization/` | 每種語言一份 JSON，C# 與 Go 共用 |
 | `go.mod`、`go.sum`、`core/upstream.json` | 上游依賴版本與來源紀錄 |
+| `core/patches/` | 套用到鎖定 module 副本的暫時修正 |
 | `scripts/` | 建置、上游更新與封裝 |
 
-下載協定、任務儲存、解壓縮與擴充功能由 Gopeed 維護。更新官方 module 即可，避免維護修改過的引擎，或將上游 Flutter 應用程式合併到 Harbor。
+下載協定、任務儲存、解壓縮與擴充功能由 Gopeed 維護。更新官方 module 即可，避免維護分叉的引擎，或將上游 Flutter 應用程式合併到 Harbor。
 
 ## 建置與封裝
 
@@ -43,6 +44,8 @@ pwsh -File scripts/update-core.ps1 -Channel main -Test
 ```
 
 `main` 包含尚未發布的修改。一般建置只用 `go.mod` 已記錄的版本；更新後一起提交 `go.mod`、`go.sum` 與 `core/upstream.json`。GitHub fork 的落後數字比較分支歷史，不代表 Harbor 使用的 module 版本。
+
+Harbor 等不及上游的修正放在 `core/patches/`，以 module 根目錄為基準的 unified diff，並寫明原因。`build.ps1` 與 `source.ps1` 會把所有 patch 套到 `work/` 下的鎖定 module 副本，再以產生的 `work/gopeed.work` 讓 Go 使用它；`go.mod` 仍指向官方 module，`go mod verify` 也檢查官方版本。patch 套不上時建置會停止：上游修好後刪除該 patch。若要手動執行含 patch 的 Go 指令，先 dot-source `scripts/core-module.ps1`，再執行 `Use-PatchedGopeed $PWD (Get-GopeedModule $PWD)`。
 
 ## 語系
 

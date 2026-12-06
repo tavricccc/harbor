@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'core-module.ps1')
 $upstream = Get-GopeedModule $repo
+$patched = Use-PatchedGopeed $repo $upstream
 if (!$Version) {
     $project = [xml][IO.File]::ReadAllText((Join-Path $repo 'src/Harbor/Harbor.csproj'))
     $Version = @($project.Project.PropertyGroup.Version | Where-Object { $_ })[0]
@@ -20,14 +21,15 @@ try {
     Expand-Archive -LiteralPath (Join-Path $stage 'native.zip') -DestinationPath $source
     $vendor = Join-Path $source 'third_party/gopeed'
     [IO.Directory]::CreateDirectory($vendor) | Out-Null
-    Copy-Item -Path (Join-Path $upstream.Directory '*') -Destination $vendor -Recurse -Force
+    # Ship the engine source as built: the official module with core/patches applied.
+    Copy-Item -Path (Join-Path ($patched ? $patched.Directory : $upstream.Directory) '*') -Destination $vendor -Recurse -Force
     # workflow_dispatch can update the dependency before packaging. Include the
     # tested module state even when it differs from the checked-out Git revision.
     foreach ($file in @('go.mod', 'go.sum', 'core/upstream.json')) {
         Copy-Item -LiteralPath (Join-Path $repo $file) -Destination (Join-Path $source $file) -Force
     }
     $revision = git -C $repo rev-parse HEAD
-    [IO.File]::WriteAllText((Join-Path $source 'SOURCE-REVISION.txt'), "Harbor: $revision`nGopeed source: $($upstream.Release)`nGo module: $($upstream.Version)`nModule checksum: $($upstream.Sum)`n")
+    [IO.File]::WriteAllText((Join-Path $source 'SOURCE-REVISION.txt'), "Harbor: $revision`nGopeed source: $($upstream.Release)`nGo module: $($upstream.Version)`nModule checksum: $($upstream.Sum)`n" + ($patched ? "Harbor patches: $($patched.Patches -join ', ')`n" : ''))
     Compress-Archive -Path (Join-Path $source '*') -DestinationPath $output -Force
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::OpenRead($output)

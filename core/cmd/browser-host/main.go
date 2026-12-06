@@ -101,7 +101,6 @@ func ensureCore() error {
 		}
 	}
 	command := exec.Command(filepath.Join(engine, "harbor-core.exe"), "--data", dataDir, "--ui", filepath.Join(root, "Harbor.exe"), "--icon", filepath.Join(root, "Assets", "AppIcon.ico"), "--port", fmt.Sprint(preferences.ApiPort))
-	command.Env = append(os.Environ(), "TORRENT_STORAGE_DEFAULT_FILE_IO=classic")
 	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	if err = command.Start(); err != nil {
 		return err

@@ -65,7 +65,6 @@ internal static class Program
     {
         var start = new ProcessStartInfo(Path.Combine(appDirectory, executable)) { UseShellExecute = false, CreateNoWindow = true };
         start.Environment["HARBOR_DATA_DIRECTORY"] = profile;
-        start.Environment["TORRENT_STORAGE_DEFAULT_FILE_IO"] = "classic";
         foreach (var arg in args) start.ArgumentList.Add(arg);
         start.RedirectStandardInput = start.RedirectStandardOutput = executable.Contains("browser-host");
         var process = Process.Start(start)!;

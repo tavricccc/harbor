@@ -130,7 +130,9 @@ func TestDownloadPauseRestartResume(t *testing.T) {
 	}
 	created = call("POST", "tasks", map[string]any{"req": map[string]any{"url": fixture.URL + "/fixture.bin"}, "opts": map[string]any{"path": destination, "name": "cancelled.bin", "extra": map[string]any{"connections": 1}}})
 	json.Unmarshal(created, &id)
-	wait(func(task *download.Task) bool { return task.Progress != nil && task.Progress.Downloaded > 10000 && task.Status == base.DownloadStatusRunning })
+	wait(func(task *download.Task) bool {
+		return task.Progress != nil && task.Progress.Downloaded > 10000 && task.Status == base.DownloadStatusRunning
+	})
 	call("DELETE", "tasks?id="+id+"&force=false", nil)
 	var remaining []*download.Task
 	json.Unmarshal(call("GET", "tasks", nil), &remaining)

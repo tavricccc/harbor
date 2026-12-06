@@ -3,7 +3,6 @@ package main
 import (
 	"flag"
 	"os"
-	"os/exec"
 )
 
 type coreOptions struct {
@@ -12,18 +11,15 @@ type coreOptions struct {
 	shutdown                 bool
 }
 
-func main() {
-	// Torrent selects its storage backend during package initialization.
-	if os.Getenv("TORRENT_STORAGE_DEFAULT_FILE_IO") != "classic" {
-		if err := os.Setenv("TORRENT_STORAGE_DEFAULT_FILE_IO", "classic"); err != nil {
-			panic(err)
-		}
-		command := exec.Command(os.Args[0], os.Args[1:]...)
-		if err := command.Run(); err != nil {
-			panic(err)
-		}
-		return
+// Windows cannot remove or rename a file that mmap storage keeps mapped, so
+// torrents use classic file IO. The library reads this when it creates storage.
+func init() {
+	if err := os.Setenv("TORRENT_STORAGE_DEFAULT_FILE_IO", "classic"); err != nil {
+		panic(err)
 	}
+}
+
+func main() {
 	var options coreOptions
 	flag.StringVar(&options.root, "data", "", "Application data directory")
 	flag.StringVar(&options.ui, "ui", "", "Native frontend executable")

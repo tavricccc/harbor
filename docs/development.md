@@ -13,9 +13,10 @@ Use Windows, PowerShell 7, .NET 10 SDK, and Go 1.27. Work on `harbor`.
 | `core/` | Engine lifecycle, tray, browser handoff and deferred queue |
 | `localization/` | One JSON catalog per language, shared by C# and Go |
 | `go.mod`, `go.sum`, `core/upstream.json` | Locked upstream dependency and provenance |
+| `core/patches/` | Temporary fixes applied to a copy of the locked module |
 | `scripts/` | Build, upstream update and packaging |
 
-Gopeed owns download protocols, task storage, extraction and extensions. Update its official module rather than maintaining a patched engine or merging its Flutter application into Harbor.
+Gopeed owns download protocols, task storage, extraction and extensions. Update its official module rather than maintaining a forked engine or merging its Flutter application into Harbor.
 
 ## Build and package
 
@@ -43,6 +44,8 @@ pwsh -File scripts/update-core.ps1 -Channel main -Test
 ```
 
 `main` includes unreleased changes. Builds use the version already locked in `go.mod`; only the update command changes it. Commit `go.mod`, `go.sum` and `core/upstream.json` together. The fork's GitHub behind count measures branch history, not the module version used by Harbor.
+
+A fix Harbor cannot wait for goes in `core/patches/` as a unified diff against the module root, with a note on why. `build.ps1` and `source.ps1` apply every patch to a copy of the locked module under `work/` and point Go at it through a generated `work/gopeed.work`; `go.mod` still names the official module, and `go mod verify` checks it. A patch that no longer applies stops the build: drop it once upstream has the fix. To run Go commands by hand with the patches, dot-source `scripts/core-module.ps1` and run `Use-PatchedGopeed $PWD (Get-GopeedModule $PWD)` first.
 
 ## Localization
 

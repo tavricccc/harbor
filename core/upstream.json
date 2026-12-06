@@ -1,6 +1,6 @@
 {
-  "release": "v2.0.0-beta.4",
-  "channel": "preview",
-  "moduleVersion": "v1.9.4-0.20261103012730-ebfd113360cc",
-  "revision": "ebfd113360cc72a0713dc660d26182ba79e0ac3d"
+  "release": "main",
+  "channel": "main",
+  "moduleVersion": "v1.9.4-0.20261206153733-19f8e735922a",
+  "revision": "19f8e735922a4cdcf1e52a0a3298fb10855fd548"
 }

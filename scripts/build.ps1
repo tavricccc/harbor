@@ -4,9 +4,9 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'core-module.ps1')
 $upstream = Get-GopeedModule $repo
+$null = Use-PatchedGopeed $repo $upstream
 Copy-Item -LiteralPath (Join-Path $upstream.Directory 'LICENSE') -Destination (Join-Path $repo 'core/LICENSE-Gopeed.txt') -Force
 $env:CGO_ENABLED = '0'
-$env:TORRENT_STORAGE_DEFAULT_FILE_IO = 'classic'
 Push-Location (Join-Path $repo 'core')
 try {
     $coreVersion = if ($upstream.Release -eq 'main') { 'main-' + ($upstream.Version -split '-')[-1] } else { $upstream.Release.TrimStart('v') }
@@ -15,7 +15,11 @@ try {
     go build -trimpath -ldflags '-s -w -H=windowsgui' -o harbor-browser-host.exe ./cmd/browser-host
     if ($LASTEXITCODE) { throw 'Browser host build failed' }
     if ($Test) {
+        # Verify the official module; the workspace replaces it with the patched copy.
+        $workspace = $env:GOWORK
+        $env:GOWORK = 'off'
         go mod verify
+        $env:GOWORK = $workspace
         if ($LASTEXITCODE) { throw 'Go module checksum verification failed' }
         go test ./...
         if ($LASTEXITCODE) { throw 'Core verification failed' }

@@ -1,0 +1,39 @@
+Gopeed main deletes unselected torrent files while anacrolix/torrent's cached
+file writers still hold them, which Windows refuses. Close the writers first.
+Remove this patch once Gopeed ships the fix.
+
+--- a/internal/protocol/bt/fetcher.go
++++ b/internal/protocol/bt/fetcher.go
+@@ -535,6 +535,11 @@
+ 	if !f.torrentReady.Load() || f.meta.Opts == nil || len(f.meta.Opts.SelectFiles) == 0 || !f.isDoneLocked() {
+ 		return false, nil
+ 	}
++	// Cached writers keep unselected boundary files open, and Windows cannot
++	// remove an open file. Seeding only reads, so writers reopen on demand.
++	if err := f.storage.closeWriters(); err != nil {
++		return false, err
++	}
+ 	selected := make(map[int]bool, len(f.meta.Opts.SelectFiles))
+ 	for _, i := range f.meta.Opts.SelectFiles {
+ 		selected[i] = true
+--- a/internal/protocol/bt/storage.go
++++ b/internal/protocol/bt/storage.go
+@@ -79,6 +79,18 @@
+ 	return append([]bool(nil), s.knownHashes...), nil
+ }
+ 
++func (s *deferredFileStorage) closeWriters() error {
++	if s == nil {
++		return nil
++	}
++	s.mu.RLock()
++	defer s.mu.RUnlock()
++	if s.closed || s.torrent.CloseWriters == nil {
++		return nil
++	}
++	return s.torrent.CloseWriters()
++}
++
+ func (s *deferredFileStorage) Close() error {
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()

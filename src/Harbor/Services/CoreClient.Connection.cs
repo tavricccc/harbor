@@ -29,7 +29,6 @@ public sealed partial class CoreClient
         {
             var exe = Path.Combine(AppContext.BaseDirectory, "Engine", "harbor-core.exe");
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = DataDirectory };
-            start.Environment["TORRENT_STORAGE_DEFAULT_FILE_IO"] = "classic";
             start.ArgumentList.Add("--data");
             start.ArgumentList.Add(DataDirectory);
             start.ArgumentList.Add("--port");

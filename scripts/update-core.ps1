@@ -40,7 +40,7 @@ try {
     $module = go list -m -json github.com/GopeedLab/gopeed | ConvertFrom-Json
     if ($LASTEXITCODE) { throw 'Cannot read the resolved Gopeed version' }
     $metadata = [ordered]@{ release = $ref; channel = $sourceChannel; moduleVersion = $module.Version; revision = $revision }
-    [IO.File]::WriteAllText((Join-Path $repo 'core/upstream.json'), ($metadata | ConvertTo-Json) + "`n")
+    [IO.File]::WriteAllText((Join-Path $repo 'core/upstream.json'), (($metadata | ConvertTo-Json) -replace "`r`n", "`n") + "`n")
     Write-Host "Gopeed $ref ($($module.Version))"
 } finally { Pop-Location }
 if ($Test) { & (Join-Path $PSScriptRoot 'build.ps1') -Test }
