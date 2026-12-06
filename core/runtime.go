@@ -36,11 +36,11 @@ func runCore(options coreOptions) error {
 	if err != nil {
 		return err
 	}
-	resolves, err := trackResolves(rest.Downloader)
-	if err != nil {
-		rest.Stop()
-		return err
-	}
+	resolves := trackResolves(func(id string) {
+		if err := rest.Downloader.ReleaseResolve(id); err != nil {
+			rest.Downloader.Logger.Warn().Err(err).Msg("release expired resolve failed")
+		}
+	})
 	resolves.start(time.Minute)
 	sessionPath := ""
 	defer func() {

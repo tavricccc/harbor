@@ -29,6 +29,7 @@ public sealed partial class DownloadConfirmationPage : Page
         form.StateChanged += () => { StartButton.Content = form.ActionText; StartButton.IsEnabled = LaterButton.IsEnabled = ScheduleButton.IsEnabled = !form.IsBusy; };
         form.LayoutChanged += () => LayoutChanged?.Invoke();
     }
+    public Task ReleaseAsync() => form.ReleaseResolutionAsync();
     private async void Start(object sender, RoutedEventArgs e)
     {
         if (!await form.SubmitAsync())

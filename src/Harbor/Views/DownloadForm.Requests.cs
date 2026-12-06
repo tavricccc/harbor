@@ -81,6 +81,8 @@ public sealed partial class DownloadForm
         finally { SetBusy(false); }
         if (complete)
         {
+            // A task created from the request or the queue leaves the probe unused; one created from it already took it.
+            await ReleaseResolutionAsync();
             var prefs = UiPreferences.Load();
             if (prefs.RememberDownloadDirectory)
                 prefs.LastDownloadDirectory = Destination.Text.Trim();

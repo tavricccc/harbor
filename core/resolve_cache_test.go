@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/GopeedLab/gopeed/pkg/base"
+	"github.com/GopeedLab/gopeed/pkg/download"
 	"github.com/GopeedLab/gopeed/pkg/rest"
 	"github.com/GopeedLab/gopeed/pkg/rest/model"
 )
@@ -27,10 +28,11 @@ func TestResolveCacheReleasesPrefetch(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rest.Stop()
-	cache, err := trackResolves(rest.Downloader)
-	if err != nil {
-		t.Fatal(err)
-	}
+	cache := trackResolves(func(id string) {
+		if err := rest.Downloader.ReleaseResolve(id); err != nil {
+			t.Error(err)
+		}
+	})
 	prefetchFiles := func() int {
 		matches, _ := filepath.Glob(filepath.Join(temp, "gopeed-prefetch-*"))
 		return len(matches)
@@ -55,7 +57,8 @@ func TestResolveCacheReleasesPrefetch(t *testing.T) {
 	expired := resolve()
 	waitFiles(1)
 	now := time.Now()
-	if released := cache.expire(now, resolveTTL); released != 0 {
+	cache.track(expired, now)
+	if released := cache.expire(now.Add(resolveTTL-time.Second), resolveTTL); released != 0 {
 		t.Fatalf("fresh resolve released: %d", released)
 	}
 	if released := cache.expire(now.Add(resolveTTL), resolveTTL); released != 1 {
@@ -66,18 +69,45 @@ func TestResolveCacheReleasesPrefetch(t *testing.T) {
 		t.Fatal("expired resolve still creates a task")
 	}
 
-	creating := resolve()
-	abandoned := resolve()
-	waitFiles(2)
-	cache.creating[creating]++
-	if released := cache.expire(time.Now(), 0); released != 1 {
-		t.Fatalf("shutdown released = %d, want only the abandoned resolve", released)
-	}
+	// A probe a task already took stays with the task when it expires.
+	taken := resolve()
 	waitFiles(1)
-	if _, err := rest.Downloader.Create(abandoned); err == nil {
-		t.Fatal("released resolve still creates a task")
+	cache.track(taken, now)
+	id, err := rest.Downloader.CreateWithOptions(taken, &base.Options{Path: filepath.Join(root, "downloads")})
+	if err != nil {
+		t.Fatal(err)
 	}
-	cache.creating[creating]--
-	cache.close()
+	if released := cache.expire(now.Add(resolveTTL), resolveTTL); released != 1 {
+		t.Fatalf("taken resolve not swept: %d", released)
+	}
+	if task := rest.Downloader.GetTask(id); task == nil {
+		t.Fatal("releasing a taken resolve removed its task")
+	}
+	if err := rest.Downloader.Delete(&download.TaskFilter{IDs: []string{id}}, true); err != nil {
+		t.Fatal(err)
+	}
 	waitFiles(0)
+	cache.close()
+}
+
+// The resolve endpoint's answer names the probe to expire; failures name none.
+func TestResolveCacheRecordsHandedOutProbes(t *testing.T) {
+	cache := trackResolves(func(string) {})
+	answers := map[string]string{
+		"ok":     `{"code":0,"data":{"id":"probe-1","res":{"name":"a"}}}`,
+		"failed": `{"code":1000,"msg":"unreachable"}`,
+		"direct": `{"code":0,"data":{"res":{"name":"b"}}}`,
+	}
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(answers[r.URL.RawQuery])) })
+	handler := cache.handler(next)
+	for query, answer := range answers {
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/api/v1/resolve?"+query, nil))
+		if recorder.Body.String() != answer {
+			t.Fatalf("response changed for %s", query)
+		}
+	}
+	if len(cache.seen) != 1 || cache.seen["probe-1"].IsZero() {
+		t.Fatalf("tracked probes = %v, want only probe-1", cache.seen)
+	}
 }

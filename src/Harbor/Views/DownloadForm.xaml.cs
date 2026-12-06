@@ -80,7 +80,7 @@ public sealed partial class DownloadForm : UserControl
     }
     private void InvalidateResolution()
     {
-        resolved = null;
+        _ = ReleaseResolutionAsync();
         var links = ConfigJson.Lines(Links.Text);
         SetAction(links.Length > 1 ? Strings.Format("Download.StartBatch", links.Length) : DirectDownload.IsOn ? Strings.Get("Download.Start") : Strings.Get("Download.CheckLink"));
         Files.Visibility = Visibility.Collapsed;
@@ -117,6 +117,18 @@ public sealed partial class DownloadForm : UserControl
         Busy.IsActive = value;
         Busy.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         StateChanged?.Invoke();
+    }
+    // A probe keeps prefetching until a task takes it or it is released; the core expires any it never hears back about.
+    public async Task ReleaseResolutionAsync()
+    {
+        if (resolved is not { } id)
+            return;
+        resolved = null;
+        try
+        {
+            await core.SendAsync(HttpMethod.Delete, "resolve/" + Uri.EscapeDataString(id));
+        }
+        catch (Exception e) when (e is HttpRequestException or DownloadApiException or OperationCanceledException or ObjectDisposedException) { }
     }
     private sealed record ResolvedFile(int Index, string Name, long Size)
     {

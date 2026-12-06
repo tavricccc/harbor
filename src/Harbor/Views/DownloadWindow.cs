@@ -23,6 +23,7 @@ public sealed class DownloadWindow
         get; private set;
     }
     private Func<double, double>? preferredHeight;
+    private DownloadConfirmationPage? confirmation;
     private const double ContentWidth = 660;
     private const double MaximumContentHeight = 640;
     private bool fitQueued;
@@ -51,7 +52,16 @@ public sealed class DownloadWindow
         header.CloseRequested += Close;
         Glass.SetCaption(header);
         confirmationTopmost = new ConfirmationTopmost(Glass);
-        Glass.Closed += (_, _) => { closed = true; confirmationTopmost.Dispose(); progress?.Stop(); core.Dispose(); Closed?.Invoke(this, EventArgs.Empty); };
+        Glass.Closed += async (_, _) =>
+        {
+            closed = true;
+            confirmationTopmost.Dispose();
+            progress?.Stop();
+            Closed?.Invoke(this, EventArgs.Empty);
+            if (confirmation is not null)
+                await confirmation.ReleaseAsync();
+            core.Dispose();
+        };
         Glass.Activated += (_, _) => progress?.UpdatePollingVisibility();
         Glass.VisibilityChanged += (_, _) => progress?.UpdatePollingVisibility();
         surface.Loaded += Confirm;
@@ -98,7 +108,7 @@ public sealed class DownloadWindow
         }
         if (await TryUpdateSource())
             return;
-        var page = new DownloadConfirmationPage(core, request, Glass.Handle, compact);
+        var page = confirmation = new DownloadConfirmationPage(core, request, Glass.Handle, compact);
         preferredHeight = page.PreferredHeight;
         page.LayoutChanged += RequestFit;
         page.Started += ShowProgress;
