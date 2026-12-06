@@ -23,8 +23,7 @@ func browserConfirmation(next http.Handler, token string, handoff func([]byte) (
 			next.ServeHTTP(w, r)
 			return
 		}
-		if r.Header.Get("X-Api-Token") != token {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		if !authorized(w, r, token) {
 			return
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024*1024))

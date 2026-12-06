@@ -32,8 +32,7 @@ func (r *taskRevision) handler(next http.Handler, token string) http.Handler {
 			next.ServeHTTP(w, req)
 			return
 		}
-		if req.Header.Get("X-Api-Token") != token {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		if !authorized(w, req, token) {
 			return
 		}
 		if req.Method != http.MethodGet {

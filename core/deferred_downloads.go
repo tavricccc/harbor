@@ -143,8 +143,7 @@ func (q *deferredDownloads) handler(next http.Handler, token string) http.Handle
 			next.ServeHTTP(w, r)
 			return
 		}
-		if r.Header.Get("X-Api-Token") != token {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		if !authorized(w, r, token) {
 			return
 		}
 		if r.URL.Path == "/api/v1/native/queue" && r.Method == http.MethodPost {

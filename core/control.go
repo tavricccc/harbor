@@ -49,8 +49,7 @@ func shutdownCore(root string) error {
 func startControl(token string, stop chan os.Signal) (*http.Server, int, error) {
 	control := http.NewServeMux()
 	control.HandleFunc("POST /language", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Api-Token") != token {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		if !authorized(w, r, token) {
 			return
 		}
 		var request struct {
@@ -68,8 +67,7 @@ func startControl(token string, stop chan os.Signal) (*http.Server, int, error) 
 		w.WriteHeader(http.StatusNoContent)
 	})
 	control.HandleFunc("POST /shutdown", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Api-Token") != token {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		if !authorized(w, r, token) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -78,7 +76,7 @@ func startControl(token string, stop chan os.Signal) (*http.Server, int, error) 
 		default:
 		}
 	})
-	listener, err := listenControl()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, 0, err
 	}

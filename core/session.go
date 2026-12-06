@@ -2,8 +2,10 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 )
@@ -46,4 +48,14 @@ func saveSession(root string, state session) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// Every Harbor endpoint takes Gopeed's API token. Compare it in constant time
+// and answer 401 when it is missing or wrong.
+func authorized(w http.ResponseWriter, r *http.Request, token string) bool {
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Api-Token")), []byte(token)) == 1 {
+		return true
+	}
+	http.Error(w, "unauthorized", http.StatusUnauthorized)
+	return false
 }
