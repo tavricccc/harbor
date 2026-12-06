@@ -136,6 +136,7 @@
                         <MenuFlyout x:Name="SortMenu" Placement="BottomEdgeAlignedRight">
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Newest}" Tag="newest" GroupName="Sort" IsChecked="True" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Oldest}" Tag="oldest" GroupName="Sort" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.RecentlyCompleted}" Tag="completed" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.NameSort}" Tag="name" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.FileSize}" Tag="size" GroupName="Sort" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="{loc:Localize Key=Downloads.Progress}" Tag="progress" GroupName="Sort" Click="SortClicked"/>
@@ -158,6 +159,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="200"/>
                                 <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="124"/>
                                 <ColumnDefinition Width="64"/>
                             </Grid.ColumnDefinitions>
                             <Border Width="32" Height="32" CornerRadius="8" VerticalAlignment="Center"
@@ -179,7 +181,10 @@
                             </Grid>
                             <TextBlock Grid.Column="3" Text="{x:Bind RowSpeedText, Mode=OneWay}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
                                        Foreground="{ThemeResource UiText2Brush}"/>
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="4" Text="{x:Bind CompletedText, Mode=OneWay}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Foreground="{ThemeResource UiText2Brush}"
+                                       ToolTipService.ToolTip="{x:Bind CompletedTooltip, Mode=OneWay}"/>
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Tag="{x:Bind Id}" Click="RowPrimary" Style="{StaticResource UiIconButton}"
                                         Visibility="{x:Bind ActionVisibility, Mode=OneWay}" IsEnabled="{x:Bind CanAct, Mode=OneWay}"
                                         AutomationProperties.Name="{x:Bind PrimaryActionLabel, Mode=OneWay}"

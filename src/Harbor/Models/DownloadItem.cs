@@ -1,6 +1,8 @@
 using Harbor.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Harbor.Services;
 
 namespace Harbor.Models;
@@ -33,6 +35,8 @@ public sealed partial class DownloadItem : ObservableObject
         ExtractionStatus = progress?["extractStatus"]?.GetValue<string>() ?? "";
         Uploading = data["uploading"]?.GetValue<bool>() == true;
         CreatedAt = DateTimeOffset.Parse(data["createdAt"]!.GetValue<string>());
+        // Gopeed records doneAt from v2.0; a task finished before then last changed state when it completed.
+        CompletedAt = Status != "done" ? null : (data["doneAt"] ?? data["updatedAt"]) is JsonValue done ? DateTimeOffset.Parse(done.GetValue<string>()) : null;
         Url = meta?["req"]?["url"]?.GetValue<string>() ?? "";
         Folder = meta?["opts"]?["path"]?.GetValue<string>() ?? "";
         Protocol = data["protocol"]?.GetValue<string>().ToUpperInvariant() ?? "";
@@ -68,6 +72,10 @@ public sealed partial class DownloadItem : ObservableObject
     public bool Uploading { get; private set; }
     public string StatusText => IsDeferred ? DeferredError.Length > 0 ? Strings.Get("Status.ScheduleFailed") : ScheduledAt is { } time ? time.ToLocalTime().ToString("g") : Strings.Get("Schedule.Later") : IsProcessing ? ExtractionText : Status switch { "running" => Strings.Get("Status.Downloading"), "done" => Uploading ? Strings.Get("Status.Seeding") : Strings.Get("Status.Completed"), "pause" => Strings.Get("Status.Paused"), "error" => Strings.Get("Status.DownloadFailed"), "wait" => Strings.Get("Status.Waiting"), _ => Strings.Get("Status.Preparing") };
     public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? CompletedAt { get; private set; }
+    // The column shows only what today's date leaves out; the tooltip always carries the full date.
+    public string CompletedText => CompletedAt is { } time ? FormatMoment(time.LocalDateTime, DateTime.Now) : "";
+    public string? CompletedTooltip => CompletedAt is { } time ? Strings.Format("Downloads.CompletedAt", time.LocalDateTime.ToString("F")) : null;
     public string Url { get; private set; } = "";
     public string Folder { get; private set; } = "";
     public string Protocol { get; private set; } = "";
@@ -112,5 +120,17 @@ public sealed partial class DownloadItem : ObservableObject
         >= 1L << 10 => $"{value / 1024.0:0.0} KB",
         _ => $"{value} B"
     };
+    public static string FormatMoment(DateTime value, DateTime now)
+    {
+        if (value.Date == now.Date)
+            return value.ToString("t");
+        if (value.Year != now.Year)
+            return value.ToString("g");
+        var format = CultureInfo.CurrentCulture.DateTimeFormat;
+        return value.ToString(YearPattern().Replace(format.ShortDatePattern, "") + " " + format.ShortTimePattern);
+    }
+    // The year and the separator joining it to the month and day, as in yyyy/M/d or M/d/yyyy.
+    [GeneratedRegex("[^Mdy]*y+[^Mdy]*")]
+    private static partial Regex YearPattern();
     private static string FormatTime(long seconds) => seconds >= 3600 ? Strings.Format("Duration.HoursMinutes", seconds / 3600, seconds % 3600 / 60) : seconds >= 60 ? Strings.Format("Duration.MinutesSeconds", seconds / 60, seconds % 60) : Strings.Format("Duration.Seconds", seconds);
 }

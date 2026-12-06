@@ -19,6 +19,7 @@ public sealed partial class DownloadsViewModel
             "name" => filtered.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
             "size" => filtered.OrderByDescending(x => x.Size),
             "progress" => filtered.OrderBy(x => x.Percent),
+            "completed" => filtered.OrderByDescending(x => x.CompletedAt ?? DateTimeOffset.MinValue).ThenByDescending(x => x.CreatedAt),
             _ => filtered.OrderByDescending(x => x.CreatedAt)
         };
         var visible = ordered.ToList();

@@ -63,9 +63,29 @@ internal static class DownloadChecks
         if ((item.Update(renamed) & DownloadChanges.Content) == 0 || item.Name != "改名.zip")
             throw new Exception("A name change must invalidate search and sort results");
 
+        if (item.CompletedAt is not null || item.CompletedText.Length != 0 || item.CompletedTooltip is not null)
+            throw new Exception("An unfinished task must not show a completion time");
         var seeding = renamed.DeepClone().AsObject(); seeding["status"] = "done"; seeding["uploading"] = true;
+        seeding["updatedAt"] = "2026-10-08T01:00:00Z"; seeding["doneAt"] = "2026-10-08T02:00:00Z";
         if ((item.Update(seeding) & DownloadChanges.Content) == 0 || !item.CanPause || item.Percent != 100)
             throw new Exception("Completed torrents must still expose active seeding controls");
+        if (item.CompletedAt != DateTimeOffset.Parse("2026-10-08T02:00:00Z") || item.CompletedText != DownloadItem.FormatMoment(item.CompletedAt.Value.LocalDateTime, DateTime.Now) || item.CompletedTooltip is null)
+            throw new Exception("A completed task must show when the engine recorded it done");
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            var moment = new DateTime(2026, 3, 5, 15, 8, 0);
+            foreach (var (name, today, thisYear, lastYear) in new[] { ("en-US", "3:08 PM", "3/5 3:08 PM", "3/5/2026 3:08 PM"), ("zh-TW", "下午3:08", "3/5 下午3:08", "2026/3/5 下午3:08"), ("zh-CN", "15:08", "3/5 15:08", "2026/3/5 15:08") })
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(name);
+                if (DownloadItem.FormatMoment(moment, moment.AddHours(1)) != today || DownloadItem.FormatMoment(moment, moment.AddDays(40)) != thisYear || DownloadItem.FormatMoment(moment, moment.AddYears(1)) != lastYear)
+                    throw new Exception($"Completion times must drop only the parts the current date implies ({name})");
+            }
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
+        var legacy = seeding.DeepClone().AsObject(); legacy["doneAt"] = null;
+        if (new DownloadItem(legacy).CompletedAt != DateTimeOffset.Parse("2026-10-08T01:00:00Z"))
+            throw new Exception("A task finished before doneAt existed must fall back to its last state change");
         var uploaded = seeding.DeepClone().AsObject(); uploaded["progress"]!["uploaded"] = 3L * 1024 * 1024; uploaded["progress"]!["uploadSpeed"] = 500000L;
         item.Update(uploaded);
         if (!item.IsSeeding || item.RowSpeedText != "↑ " + DownloadItem.FormatBytes(3L * 1024 * 1024) || item.SpeedText != "—")
@@ -79,7 +99,7 @@ internal static class DownloadChecks
         var extracting = seeding.DeepClone().AsObject(); extracting["progress"]!["extractStatus"] = "extracting";
         if ((item.Update(extracting) & DownloadChanges.Content) == 0 || !item.IsProcessing)
             throw new Exception("Extraction must keep the task active after download completion");
-        Console.WriteLine("Download checks passed: stable snapshots, progress notifications, rename, seeding and extraction transitions.");
+        Console.WriteLine("Download checks passed: stable snapshots, progress notifications, rename, completion time, seeding and extraction transitions.");
     }
 
     public static void Benchmark()

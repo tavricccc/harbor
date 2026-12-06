@@ -82,6 +82,8 @@ public sealed class TaskDetailsDialog : ContentDialog
         form.AddText(Strings.Get("Common.Remaining"), item.RemainingText);
         form.AddText(Strings.Get("Common.Upload"), $"{DownloadItem.FormatBytes(item.Uploaded)} · {DownloadItem.FormatBytes(item.UploadSpeed)}/s");
         form.AddText(Strings.Get("Details.Created"), item.CreatedAt.LocalDateTime.ToString("g"));
+        if (item.CompletedAt is { } completed)
+            form.AddText(Strings.Get("Details.Completed"), completed.LocalDateTime.ToString("g"));
         form.AddText(Strings.Get("Common.SaveTo"), item.OpenPath);
         form.AddText(Strings.Get("Common.Source"), item.Url);
         return form;
